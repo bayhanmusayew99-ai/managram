@@ -13,7 +13,16 @@ const CALL = {
 
 const ICE_SERVERS = [
   {
-    urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478']
+    // Google STUN Hytaýda petiklenýär — şonuň üçin ýerli (CN/CIS) STUN-lar hem goşuldy
+    urls: [
+      'stun:stun.miwifi.com:3478',
+      'stun:stun.chat.bilibili.com:3478',
+      'stun:stun.qq.com:3478',
+      'stun:stun.cloudflare.com:3478',
+      'stun:stun.l.google.com:19302',
+      'stun:stun1.l.google.com:19302',
+      'stun:global.stun.twilio.com:3478'
+    ]
   },
   // TURN — mobil operatorlaryň CGNAT-y arkaly hem jaň birikmegi üçin (Open Relay, mugt)
   {

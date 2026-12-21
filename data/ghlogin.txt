@@ -1,0 +1,8 @@
+
+! One-time code (C6EE-CEDD) copied to clipboard
+Open this URL to continue in your web browser: https://github.com/login/device
+✓ Authentication complete.
+- gh config set -h github.com git_protocol https
+✓ Configured git protocol
+✓ Received expiring refreshable token
+✓ Logged in as bayhanmusayew99-ai
