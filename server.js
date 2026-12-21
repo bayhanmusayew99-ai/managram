@@ -416,7 +416,7 @@ function mySessions(me) {
 }
 
 /* ---- users / contacts ---- */
-route('GET', '/api/users/search', async (req, res, me, body, query) => {
+route('GET', '/api/users/search', async (req, res, me, body, params, query) => {
   const q = String(query.get('q') || '').trim().toLowerCase();
   let list = db.users.filter(u => u.id !== me.id && !(me.blocked || []).includes(u.id));
   if (q) list = list.filter(u => u.name.toLowerCase().includes(q) || u.usernameLower.includes(q));
