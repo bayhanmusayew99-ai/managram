@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: managram
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: echo "no build needed"
+    startCommand: node server.js
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.1

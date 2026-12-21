@@ -1,0 +1,13 @@
+{
+  "name": "managram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ManaGram - Telegram-like chat platform (Node, zero dependencies)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
