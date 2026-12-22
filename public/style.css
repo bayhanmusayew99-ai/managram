@@ -48,6 +48,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   background: var(--bg); color: var(--text); font-size: 15px; overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
 }
 button, input, textarea { font-family: inherit; font-size: inherit; color: inherit; }
 button { background: none; border: none; cursor: pointer; }
@@ -64,8 +65,8 @@ svg { display: block; }
 .icon-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- layout ---------- */
-#app { height: 100vh; width: 100vw; }
-.layout { display: flex; height: 100vh; overflow: hidden; background: var(--bg); }
+#app { height: 100vh; height: 100dvh; width: 100%; overflow: hidden; }
+.layout { display: flex; height: 100vh; height: 100dvh; overflow: hidden; background: var(--bg); }
 #sidebar {
   width: 404px; min-width: 340px; background: var(--panel); border-right: 1px solid var(--border);
   display: flex; flex-direction: column; position: relative; z-index: 3;
@@ -124,7 +125,7 @@ svg { display: block; }
 .pin-ic { width: 13px; height: 13px; stroke: var(--text-3); fill: none; stroke-width: 2; }
 
 .fab {
-  position: absolute; right: 16px; bottom: 18px; width: 54px; height: 54px; border-radius: 50%;
+  position: absolute; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 54px; height: 54px; border-radius: 50%;
   background: var(--accent); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 16px rgba(51,144,236,.45);
   transition: transform .15s, background .15s; z-index: 5;
 }
@@ -372,7 +373,7 @@ textarea.input { resize: vertical; min-height: 64px; }
 .session-row { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 
 /* ---------- auth ---------- */
-.auth { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 20px;
+.auth { height: 100vh; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 20px;
   background: radial-gradient(circle at 20% 10%, rgba(51,144,236,.25), transparent 45%), radial-gradient(circle at 80% 90%, rgba(126,87,194,.25), transparent 45%), var(--bg); }
 .auth-card { width: 380px; max-width: 100%; background: var(--panel); border-radius: 16px; padding: 26px 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; }
 .auth-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 4px; }
@@ -416,12 +417,14 @@ textarea.input { resize: vertical; min-height: 64px; }
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) { .info-panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 30; box-shadow: var(--shadow); } }
 @media (max-width: 760px) {
-  #sidebar { width: 100%; min-width: 0; border-right: none; }
+  #sidebar { width: 100%; min-width: 0; border-right: none; padding-top: env(safe-area-inset-top, 0px); }
   .layout.chat-open #sidebar { display: none; }
   .layout:not(.chat-open) #chatPane { display: none; }
   .msg-row { max-width: 88%; }
   .search-results { width: 100%; }
-  .settings-modal { height: 92vh; }
+  .chat-list { padding-bottom: 110px; }
+  #msgInput, .composer textarea, input, select { font-size: 16px; }
+  .settings-modal { height: 92vh; height: 92dvh; }
   .settings-body { flex-direction: column; }
   .settings-nav { width: 100%; flex: 0 0 auto; display: flex; gap: 4px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 6px; scrollbar-width: none; }
   .settings-nav::-webkit-scrollbar { display: none; }
@@ -470,6 +473,6 @@ textarea.input { resize: vertical; min-height: 64px; }
 @media (max-width: 760px) {
   .call-overlay .call-local { width: 110px; height: 74px; right: 12px; top: 12px; }
   .call-btn { width: 58px; height: 58px; }
-  .call-actions { bottom: 28px; gap: 14px; }
+  .call-actions { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); gap: 14px; }
   .avatar.xl { width: 104px; height: 104px; font-size: 38px; }
 }
