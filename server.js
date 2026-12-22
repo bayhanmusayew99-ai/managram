@@ -801,6 +801,17 @@ route('POST', '/api/calls', async (req, res, me, body) => {
   json(res, 200, { call: callPublic(call) });
 });
 
+// Gelýän jaň barlagy (SSE gijikse-de jaň görünmegi üçin)
+route('GET', '/api/calls/incoming', async (req, res, me) => {
+  for (const c of calls.values()) {
+    if (c.status !== 'ringing') continue;
+    if (!c.to.includes(me.id)) continue;
+    const from = findUser(c.from);
+    return json(res, 200, { call: callPublic(c), from: from ? pubUser(from) : null });
+  }
+  json(res, 200, { call: null });
+});
+
 route('GET', '/api/calls/:id', async (req, res, me, body, params) => {
   const c = calls.get(params.id);
   if (!c || !callParties(c).includes(me.id)) return json(res, 404, { error: 'no_call' });

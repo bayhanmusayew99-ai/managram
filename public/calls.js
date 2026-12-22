@@ -511,6 +511,21 @@ function cleanupCall() {
   hideCallOverlay();
 }
 
+/* Gelýän jaňy her 4 sekuntda barlaýarys — SSE gijikse-de jaň ýitmeýär */
+function startIncomingPoll() {
+  clearInterval(CALL.inPollTimer);
+  CALL.inPollTimer = setInterval(async () => {
+    if (CALL.state !== 'idle' || document.visibilityState !== 'visible') return;
+    try {
+      const r = await api('/api/calls/incoming');
+      if (r && r.call && r.call.status === 'ringing' && CALL.state === 'idle') {
+        onCallIncoming({ call: r.call, chatId: r.call.chatId, from: r.from });
+      }
+    } catch (e) {}
+  }, 4000);
+}
+startIncomingPoll();
+
 /* sahypa yza gaýdyp görkezilende — birikme ýok bolsa dikeldýäris */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
