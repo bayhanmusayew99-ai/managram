@@ -24,7 +24,7 @@ const ICE_SERVERS = [
       'stun:global.stun.twilio.com:3478'
     ]
   },
-  // TURN — mobil operatorlaryň CGNAT-y arkaly hem jaň birikmegi üçin (Open Relay, mugt)
+  // TURN — mobil operatorlaryň CGNAT-y arkaly hem jaň birikmegi üçin (mugt relay-ler)
   {
     urls: [
       'turn:openrelay.metered.ca:80',
@@ -33,6 +33,11 @@ const ICE_SERVERS = [
     ],
     username: 'openrelayproject',
     credential: 'openrelayproject'
+  },
+  {
+    urls: ['turn:freestun.net:3478', 'turn:freestun.net:3478?transport=tcp', 'turns:freestun.net:5349'],
+    username: 'free',
+    credential: 'free'
   }
 ];
 
@@ -158,8 +163,26 @@ async function createPeer(video) {
   };
   pc.onconnectionstatechange = () => {
     const s = pc.connectionState;
-    if (s === 'connected') { setCallNote(''); markConnected(); }
-    if (s === 'failed') { setCallNote(t('call_bad_network')); }
+    if (s === 'connected') {
+      setCallNote('');
+      markConnected();
+      clearTimeout(CALL.stallTimer); clearTimeout(CALL.giveUpTimer); clearTimeout(CALL.recoverTimer);
+      CALL.recoverCount = 0;
+      return;
+    }
+    if (s === 'disconnected') {
+      // Telegram ýaly: ilki bilen öz-özünden dikeldip görýäris
+      setCallNote(t('call_reconnecting'));
+      clearTimeout(CALL.recoverTimer);
+      CALL.recoverTimer = setTimeout(() => {
+        if (CALL.pc === pc && pc.connectionState !== 'connected') recoverIce(pc);
+      }, 4000);
+      return;
+    }
+    if (s === 'failed') {
+      setCallNote(t('call_bad_network'));
+      recoverIce(pc);
+    }
   };
   clearInterval(CALL.iceTimer);
   CALL.iceTimer = setInterval(flushIce, 1500);
@@ -181,7 +204,38 @@ async function createPeer(video) {
     } catch (e) {}
     setCallNote(m.err === 'denied' || m.err === 'timeout' ? t('call_no_permission') : t('call_no_mic'));
   }
+
   return pc;
+}
+
+/* Jaň kabul edilenden soň: birikme bolmasa öz-özünden ýapylýar */
+function armConnectWatchdog() {
+  clearTimeout(CALL.stallTimer); clearTimeout(CALL.giveUpTimer);
+  CALL.stallTimer = setTimeout(() => {
+    if (CALL.id && !CALL.connected) setCallNote(t('call_reconnecting'));
+  }, 8000);
+  CALL.giveUpTimer = setTimeout(() => {
+    if (CALL.id && !CALL.connected) finishCall(t('call_gave_up'));
+  }, 35000);
+}
+
+/* ICE dikeltmek (tor üýtgände / üzülende) */
+async function recoverIce(pc) {
+  if (!pc || CALL.pc !== pc || !CALL.id) return;
+  CALL.recoverCount = (CALL.recoverCount || 0) + 1;
+  setCallNote(t('call_reconnecting'));
+  try { if (pc.restartIce) pc.restartIce(); } catch (e) {}
+  try {
+    if (pc.signalingState === 'stable') {
+      const offer = await pc.createOffer({ iceRestart: true });
+      await pc.setLocalDescription(offer);
+      await sig('offer', { type: offer.type, sdp: offer.sdp });
+    }
+  } catch (e) {}
+  clearTimeout(CALL.giveUpTimer);
+  CALL.giveUpTimer = setTimeout(() => {
+    if (CALL.pc === pc && pc.connectionState !== 'connected') finishCall(t('call_gave_up'));
+  }, CALL.recoverCount > 2 ? 8000 : 20000);
 }
 
 function sig(kind, data) {
@@ -250,6 +304,7 @@ async function startCall(video) {
     const err = (e.data && e.data.error) || '';
     if (err === 'busy') return toast(t('call_peer_busy'));
     if (err === 'already_in_call') return toast(t('call_busy_self'));
+    if (err === 'offline') return toast(t('call_peer_offline'));
     return toast(t('call_failed'));
   }
   CALL.id = r.call.id; CALL.chatId = chat.id; CALL.peerId = chat.otherUser.id;
@@ -262,6 +317,7 @@ async function startCall(video) {
   // 45 sekuntdan soň jogap bolmasa
   CALL.timeout = setTimeout(() => { if (CALL.state === 'outgoing') finishCall(t('call_no_answer')); }, 46000);
   startRing(false);
+  startCallWatch();
 }
 
 /* ---------------- callee ---------------- */
@@ -279,6 +335,7 @@ function onCallIncoming(ev) {
   setCallStatus(t('call_incoming'));
   startRing(true);
   renderCallActions();
+  startCallWatch();
 }
 
 async function acceptCall() {
@@ -292,6 +349,8 @@ async function acceptCall() {
   await createPeer(CALL.video);
   await flushQueue();
   renderCallActions();
+  startCallWatch();
+  armConnectWatchdog();
 }
 
 async function declineCall() {
@@ -308,6 +367,7 @@ async function onCallAccepted(ev) {
   if (CALL.role !== 'caller') return;
   setCallStatus(t('call_connecting'));
   stopRing();
+  armConnectWatchdog();
   try {
     const offer = await CALL.pc.createOffer();
     await CALL.pc.setLocalDescription(offer);
@@ -368,16 +428,36 @@ async function flushIce() {
   for (const x of q) { try { await pc.addIceCandidate(new RTCIceCandidate(x.data)); } catch (e) {} }
 }
 
-function onCallEnded(ev) {
-  if (!CALL.id || ev.call.id !== CALL.id) return;
+function applyCallEnded(call) {
   const wasActive = !!CALL.startedAt;
   const dur = wasActive ? Math.floor((Date.now() - CALL.startedAt) / 1000) : 0;
   let msg = t('call_ended');
-  if (ev.call.reason === 'declined') msg = t('call_declined_peer');
-  if (ev.call.reason === 'no_answer') msg = t('call_no_answer');
+  if (call && call.reason === 'declined') msg = t('call_declined_peer');
+  if (call && call.reason === 'no_answer') msg = t('call_no_answer');
+  if (call && call.reason === 'disconnected') msg = t('call_ended');
   cleanupCall();
   toast(dur > 0 ? msg + ' · ' + fmtDur(dur) : msg);
   if (window.loadChats) loadChats();
+}
+
+/* SSE ýitip bilse-de jaňyň gutaranyny anyklamak üçin her 6 sekuntda serwerden soraýarys */
+function startCallWatch() {
+  clearInterval(CALL.watchTimer);
+  CALL.watchTimer = setInterval(async () => {
+    if (!CALL.id) return;
+    try {
+      const r = await api('/api/calls/' + CALL.id);
+      if (r && r.call && r.call.status === 'ended') applyCallEnded(r.call);
+    } catch (e) {
+      // jaň ýatdan aýryldy (404) — ýapýarys
+      if (e && e.status === 404) applyCallEnded({ reason: 'ended' });
+    }
+  }, 6000);
+}
+
+function onCallEnded(ev) {
+  if (!CALL.id || ev.call.id !== CALL.id) return;
+  applyCallEnded(ev.call);
 }
 
 function fmtDur(s) {
@@ -416,7 +496,12 @@ function cleanupCall() {
   stopRing();
   clearInterval(CALL.timer); CALL.timer = null;
   clearInterval(CALL.iceTimer); CALL.iceTimer = null;
+  clearInterval(CALL.watchTimer); CALL.watchTimer = null;
   clearTimeout(CALL.timeout); CALL.timeout = null;
+  clearTimeout(CALL.stallTimer); CALL.stallTimer = null;
+  clearTimeout(CALL.giveUpTimer); CALL.giveUpTimer = null;
+  clearTimeout(CALL.recoverTimer); CALL.recoverTimer = null;
+  CALL.recoverCount = 0;
   if (CALL.pc) { try { CALL.pc.close(); } catch (e) {} CALL.pc = null; }
   if (CALL.local) { CALL.local.getTracks().forEach(tr => { try { tr.stop(); } catch (e) {} }); CALL.local = null; }
   CALL.remoteStream = null;
@@ -425,6 +510,13 @@ function cleanupCall() {
   CALL.muted = false; CALL.camOff = false; CALL.connected = false; CALL.iceQueue = []; CALL.offerSet = false;
   hideCallOverlay();
 }
+
+/* sahypa yza gaýdyp görkezilende — birikme ýok bolsa dikeldýäris */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (!CALL.id || !CALL.pc) return;
+  if (CALL.connected && CALL.pc.connectionState !== 'connected') recoverIce(CALL.pc);
+});
 
 /* brauzer ýapylýarka jaňy dogry gutarýarys */
 window.addEventListener('beforeunload', () => {

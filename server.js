@@ -779,6 +779,9 @@ route('POST', '/api/calls', async (req, res, me, body) => {
   const other = chat.members.find(m => m.id !== me.id);
   if (!other) return json(res, 400, { error: 'no_peer' });
 
+  // Jaň edilýän adam onlaýn däl bolsa — derrew "offline" jogabyny berýäris
+  if (!streams.has(other.id)) return json(res, 409, { error: 'offline' });
+
   for (const c of calls.values()) {
     if (c.status === 'ended') continue;
     if (c.from === me.id || c.to.includes(me.id)) return json(res, 409, { error: 'already_in_call' });

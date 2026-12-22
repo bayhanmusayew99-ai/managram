@@ -51,7 +51,10 @@ window.I18N = {
     call_declined_peer: 'Jaň kabul edilmedi', call_ended: 'Jaň gutardy', call_cancelled: 'Jaň ýatyryldy',
     call_failed: 'Jaň birikdirilip bilinmedi', call_mic_off: 'Mikrofon öçürilen', call_no_mic: 'Mikrofon tapylmady',
     call_no_camera: 'Kamera tapylmady — diňe ses bilen', call_no_permission: 'Mikrofon/kamera rugsady berilmedi',
-    call_bad_network: 'Birikme pes — tor barlanyň', call_soon: 'Jaňlar'
+    call_bad_network: 'Birikme pes — tor barlanyň', call_soon: 'Jaňlar',
+    call_peer_offline: 'Jaň edilýän adam onlaýn däl — soňrak synanyşyň',
+    call_reconnecting: 'Birikme üzüldi — täzeden birleşdirilýär...',
+    call_gave_up: 'Birikme gurup bolmady — interneti barlaň ýa-da hat ýazyň'
   },
   en: {
     app_name: 'ManaGram',
@@ -104,7 +107,10 @@ window.I18N = {
     call_declined_peer: 'Call declined', call_ended: 'Call ended', call_cancelled: 'Call cancelled',
     call_failed: 'Could not connect the call', call_mic_off: 'Microphone is off', call_no_mic: 'No microphone found',
     call_no_camera: 'No camera — audio only', call_no_permission: 'Microphone/camera permission denied',
-    call_bad_network: 'Poor connection — check your network', call_soon: 'Calls'
+    call_bad_network: 'Poor connection — check your network', call_soon: 'Calls',
+    call_peer_offline: 'The person you are calling is offline — try later',
+    call_reconnecting: 'Connection lost — reconnecting...',
+    call_gave_up: 'Could not connect — check internet or send a message'
   },
   ru: {
     app_name: 'ManaGram',
@@ -157,7 +163,10 @@ window.I18N = {
     call_declined_peer: 'Звонок отклонён', call_ended: 'Звонок завершён', call_cancelled: 'Звонок отменён',
     call_failed: 'Не удалось соединить звонок', call_mic_off: 'Микрофон выключен', call_no_mic: 'Микрофон не найден',
     call_no_camera: 'Камера не найдена — только звук', call_no_permission: 'Нет доступа к микрофону/камере',
-    call_bad_network: 'Плохое соединение — проверьте сеть', call_soon: 'Звонки'
+    call_bad_network: 'Плохое соединение — проверьте сеть', call_soon: 'Звонки',
+    call_peer_offline: 'Абонент не в сети — попробуйте позже',
+    call_reconnecting: 'Связь прервалась — переподключение...',
+    call_gave_up: 'Не удалось соединиться — проверьте интернет или напишите сообщение'
   }
 };
 
